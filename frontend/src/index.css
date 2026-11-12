@@ -1,0 +1,505 @@
+/**
+ * `useMetrics` compute the base font size, everything is calculated from it.
+ */
+:root {
+  --font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --name-weight: 700;
+  --problems-weight: 700;
+  --bg: #05070d;
+  --award-bg: #05070d;
+  --fg: #ffffff;
+  --muted: #8794ad;
+  --line: #1c2437;
+  --current: #33275c;
+  --current-fg: #ffffff;
+  --solved: #1f8f4d;
+  --solved-fg: #ffffff;
+  --fts: #0fae7a;
+  --fts-fg: #ffffff;
+  --failed: #7d2a2a;
+  --failed-fg: #ffffff;
+  --pending: #d98018;
+  --pending-fg: #10131a;
+  --empty: #161c2b;
+  --gold: #f2c74c;
+  --silver: #c8cdd4;
+  --bronze: #cd8c4a;
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-family);
+  font-variant-numeric: tabular-nums;
+}
+
+.screen:focus {
+  outline: none;
+}
+
+.screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-family);
+}
+
+.board-area {
+  width: 100%;
+  height: 100%;
+}
+
+/* Keep the controls from covering the team that is being resolved, which sits at the bottom. */
+.board-area--with-controls {
+  padding-bottom: 3.6rem;
+}
+
+/* ------------------------------------------------------------------ standings */
+
+.board {
+  width: 100%;
+  height: 100%;
+  font-size: var(--font);
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  height: calc(var(--header-em) * 1em);
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-bottom: 0.06em solid var(--line);
+  padding: 0 var(--c-pad);
+  color: var(--muted);
+}
+
+.header__line,
+.row__results {
+  display: grid;
+  grid-template-columns:
+    var(--c-rank)
+    repeat(var(--n-prob), minmax(var(--c-prob), var(--c-prob-max)))
+    var(--c-gap)
+    var(--c-solved)
+    var(--c-penalty)
+    minmax(0, 1fr);
+  align-items: center;
+}
+
+.header__line {
+  font-size: calc(var(--header-scale) * 1em);
+  line-height: 1.2;
+}
+
+.header__rank,
+.header__solved,
+.header__penalty,
+.header__problem {
+  text-align: center;
+  letter-spacing: 0.06em;
+  /* The problem letters carry a rule under them; the rest of the header matches its height so
+     that every label in the row sits on the same line. */
+  border-bottom: 0.14em solid transparent;
+}
+
+.header__problem {
+  font-weight: var(--problems-weight);
+  color: var(--fg);
+  margin: 0 0.1em;
+}
+
+.viewport {
+  position: relative;
+  /* An exact number of rows, so the screen never ends in a half-drawn row. */
+  flex: 0 0 var(--viewport-h);
+  overflow: hidden;
+}
+
+.rows {
+  position: absolute;
+  inset: 0;
+  transition: transform var(--move-ms) ease-in-out;
+  will-change: transform;
+}
+
+.row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--row-h);
+  padding: 0 var(--c-pad);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.1em;
+  transition: transform var(--move-ms) ease-in-out, background-color 250ms linear;
+  will-change: transform;
+}
+
+.row--current {
+  background: var(--current);
+  color: var(--current-fg);
+}
+
+/* A climbing row passes over rows that are drawn after it, so it has to be lifted. */
+.row--flying {
+  z-index: 2;
+}
+
+.row--gold {
+  box-shadow: inset 0.25em 0 0 var(--gold);
+}
+
+.row--silver {
+  box-shadow: inset 0.25em 0 0 var(--silver);
+}
+
+.row--bronze {
+  box-shadow: inset 0.25em 0 0 var(--bronze);
+}
+
+.row__name {
+  font-weight: var(--name-weight);
+  font-size: calc(var(--name-scale) * 1em);
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row__results {
+  font-size: calc(var(--results-scale) * 1em);
+  line-height: 1;
+}
+
+.row__rank {
+  text-align: center;
+  font-weight: var(--problems-weight);
+  color: var(--muted);
+}
+
+.row--current .row__rank,
+.row--current .row__penalty {
+  color: var(--current-fg);
+}
+
+.row__solved,
+.row__penalty {
+  text-align: center;
+  font-weight: var(--problems-weight);
+}
+
+.row__penalty {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* ------------------------------------------------------------------ cells */
+
+.cell {
+  height: 1.5em;
+  margin: 0 0.1em;
+  border-radius: 0.16em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: var(--problems-weight);
+  background: var(--empty);
+  transition: background-color 250ms linear;
+}
+
+.cell--empty {
+  background: var(--empty);
+}
+
+.cell--solved {
+  background: var(--solved);
+  color: var(--solved-fg);
+}
+
+.cell--fts {
+  background: var(--fts);
+  color: var(--fts-fg);
+}
+
+.cell--failed {
+  background: var(--failed);
+  color: var(--failed-fg);
+}
+
+.cell--pending {
+  background: var(--pending);
+  color: var(--pending-fg);
+}
+
+/* Armed and waiting for the presenter: a calm pulse that gives nothing away. */
+.cell--armed {
+  animation: armed 900ms ease-in-out infinite alternate;
+}
+
+@keyframes armed {
+  from {
+    background: var(--pending);
+    color: var(--pending-fg);
+    box-shadow: inset 0 0 0 0.1em #ffffff;
+  }
+
+  to {
+    background: #ffffff;
+    color: #10131a;
+    box-shadow: inset 0 0 0 0.1em #ffffff;
+  }
+}
+
+.cell--just-solved {
+  animation: just-solved 900ms ease-out 1;
+}
+
+.cell--just-failed {
+  animation: just-failed 900ms ease-out 1;
+}
+
+@keyframes just-solved {
+  0% {
+    background: #ffffff;
+    color: #10131a;
+    transform: scale(1.18);
+  }
+
+  40% {
+    transform: scale(1.08);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes just-failed {
+  0% {
+    background: #ffffff;
+    color: #10131a;
+    transform: scale(1.12);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ------------------------------------------------------------------ award */
+
+.award {
+  position: absolute;
+  inset: 0;
+  background: var(--award-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fade-in 220ms ease-out 1;
+}
+
+.award__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  /* Nothing in a diploma is clickable, and a click that lands on it would move focus into its
+     document, where the arrow keys would stop reaching this page. */
+  pointer-events: none;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------------ controls */
+
+.controls {
+  position: absolute;
+  left: 50%;
+  bottom: 0.8rem;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.6rem;
+  background: rgb(10 14 24 / 88%);
+  border: 1px solid var(--line);
+  font-size: 1rem;
+  box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 60%);
+}
+
+.controls button {
+  font: inherit;
+  color: var(--fg);
+  background: #1b2336;
+  border: 1px solid #2b3550;
+  border-radius: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  cursor: pointer;
+}
+
+.controls button:hover {
+  background: #26314c;
+}
+
+.controls__stale {
+  background: #6b4a12 !important;
+  border-color: var(--pending) !important;
+}
+
+.controls__offline {
+  color: var(--pending);
+}
+
+/* ------------------------------------------------------------------ messages */
+
+.message {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  text-align: center;
+  padding: 2rem;
+}
+
+.message h1 {
+  font-size: clamp(1.5rem, 4vw, 3rem);
+  margin: 0;
+}
+
+.message p {
+  color: var(--muted);
+  margin: 0;
+  font-size: clamp(1rem, 2vw, 1.5rem);
+}
+
+.login {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  min-width: min(24rem, 90vw);
+}
+
+.login input {
+  font: inherit;
+  font-size: 1.25rem;
+  padding: 0.6rem 0.8rem;
+  width: 100%;
+  color: var(--fg);
+  background: #0e1320;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+}
+
+.login button {
+  font: inherit;
+  font-size: 1.25rem;
+  padding: 0.6rem 2rem;
+  color: var(--fg);
+  background: #1b2336;
+  border: 1px solid #2b3550;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.login__error {
+  color: #e06a5c !important;
+}
+
+/* Shown only when a render throws; see components/Guard.tsx. */
+.guard {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.6em;
+  height: 100%;
+  padding: 0 8vw;
+  background: #05070d;
+  color: #ffffff;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+.guard__title {
+  font-size: 4vh;
+  font-weight: 700;
+}
+
+.guard__detail {
+  font-size: 2.4vh;
+  color: #d98018;
+  font-family: ui-monospace, monospace;
+}
+
+.guard__hint {
+  font-size: 2.2vh;
+  color: #8794ad;
+}
+
+/* Shown before the app mounts, and left on screen if it never does; see index.html. */
+.boot {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.6em;
+  height: 100vh;
+  padding: 0 8vw;
+  background: #05070d;
+  color: #ffffff;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+.boot__title {
+  font-size: 4vh;
+  font-weight: 700;
+}
+
+.boot__hint {
+  font-size: 2.2vh;
+  color: #8794ad;
+  max-width: 50em;
+}
+
+/* Shown on every screen, host or audience, whenever the connection is down. */
+.offline-dot {
+  position: fixed;
+  top: 6px;
+  right: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e2443a;
+  z-index: 10;
+  pointer-events: none;
+}

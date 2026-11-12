@@ -1,0 +1,62 @@
+name: Release
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    timeout-minutes: 20
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.18.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.2'
+          cache: 'pnpm'
+          cache-dependency-path: 'frontend/pnpm-lock.yaml'
+
+      - name: Install dependencies
+        working-directory: ./frontend
+        run: pnpm install
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Determine released version
+        id: version
+        run: |
+          RELEASE_VERSION=${GITHUB_REF#refs/tags/v}
+          GRADLE_VERSION=$(grep 'version = ' build.gradle.kts | sed 's/.*version = "\([^"]*\)".*/\1/')
+          echo "Release version: $RELEASE_VERSION"
+          echo "Gradle version: $GRADLE_VERSION"
+          if [ "$RELEASE_VERSION" != "$GRADLE_VERSION" ]; then
+            echo "❌ Release version ($RELEASE_VERSION) does not match build.gradle.kts version ($GRADLE_VERSION)"
+            exit 1
+          fi
+          echo "version=$RELEASE_VERSION" >> $GITHUB_OUTPUT
+
+      - name: Build and create release artifacts
+        run: ./gradlew --no-daemon -Pnpm.download=false -Presolver.embedFrontend=true shadowJar release
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            build/libs/resolver-${{ steps.version.outputs.version }}.jar
+            build/artifacts/resolver-${{ steps.version.outputs.version }}.zip
+
+permissions:
+  contents: write

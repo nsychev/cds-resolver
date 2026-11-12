@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Resolver</title>
+  </head>
+  <body>
+    <div id="root">
+      <div class="boot">
+        <div class="boot__title">The app cannot be started</div>
+        <div class="boot__hint">
+          Check the browser console for details.
+        </div>
+      </div>
+    </div>
+    <noscript>
+      <div class="boot">
+        <div class="boot__title">The resolver needs JavaScript</div>
+      </div>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

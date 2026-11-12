@@ -1,0 +1,86 @@
+{
+  // Every field here is optional: delete the ones you are happy with and the built-in value is
+  // used. The file is re-read while the resolver is running, so saving it restyles every open
+  // screen — no restart, no reconnect.
+  //
+  // Sizes are multipliers, never pixels. The app computes one font size from the screen size and
+  // the number of problems, and everything is a multiple of it, so one file fits every screen.
+
+  // ---------------------------------------------------------------- type and proportions
+  "fontFamily": "'Helvetica Neue', Helvetica, Arial, sans-serif",
+  "fontScale": 1.0,
+
+  // Extra CSS for the standings, as one string or a list of lines. This is where a font that is
+  // not installed on the machine goes: put the file in the media directory, which is served as
+  // /media, and point an @font-face at it. An award screen is a document of its own, so a
+  // template that wants the same font declares it inside its own <style>.
+  "css": [
+    // "@font-face {",
+    // "  font-family: 'Helvetica ICPC';",
+    // "  src: url('/media/Helvetica-ICPCPlain.ttf') format('truetype');",
+    // "  font-weight: 400;",
+    // "}",
+  ],
+
+  // Minimum number of teams on the screen. This is what caps the font size: fewer rows, bigger
+  // text. Around 9 fills a 16:9 screen.
+  "rows": 9,
+
+  // How many teams are shown above the one being resolved. Raise it if medalists stand on stage
+  // in front of the screen.
+  "cursorRow": 3,
+
+  "headerScale": 0.72,
+  "teamNameScale": 0.95,
+  "resultsScale": 0.85,
+
+  // CSS font weights. The first is the team name; the second covers everything about the
+  // problems: the letters in the header, the +2 / -3 / ?2 marks, the rank and the solved count.
+  // The penalty is left lighter on purpose, it is the one number meant to recede.
+  "teamNameWeight": 700,
+  "problemsWeight": 700,
+
+  // ---------------------------------------------------------------- colors
+  "background": "#05070d",
+
+  // Only shows where the award template does not cover the screen, when its proportions differ
+  // from the screen's. Defaults to "background".
+  "awardBackground": null,
+
+  "text": "#ffffff",
+  "mutedText": "#8794ad",
+  "line": "#1c2437",
+
+  // Row backgrounds. Four colors are
+  //   [even score / even row, even score / odd row, odd score / even row, odd score / odd row],
+  // which makes teams on the same score read as one block. Two colors alternate by score only,
+  // one is a flat background.
+  "rowStripes": ["#090d16", "#141b2b", "#07151e", "#112530"],
+
+  // The team being resolved.
+  "currentRow": "#33275c",
+
+  // The mark drawn on a cell (+, +2, -3, ?2) picks black or white by itself, so one color per
+  // state is all you need here. A translucent color lifts off whatever stripe the row happens to
+  // be, which is what an untouched problem wants: a solid one can match a stripe and disappear.
+  "cells": {
+    "solved": "#1f8f4d",
+    "firstToSolve": "#0fae7a",
+    "rejected": "#7d2a2a",
+    "pending": "#d98018",
+    "notAttempted": "rgba(255, 255, 255, 0.06)"
+  },
+
+  // Accent down the left edge of a medalist in the final standings. The key is matched against
+  // the award id, so "gold" catches "gold-medal".
+  "medals": {
+    "gold": "#f2c74c",
+    "silver": "#c8cdd4",
+    "bronze": "#cd8c4a"
+  },
+
+  // ---------------------------------------------------------------- award screen
+  // SVG template, relative to this config directory. Leave it out to use award.svg next to this
+  // file, or the built-in one when there is none.
+  "awardTemplate": null
+}
