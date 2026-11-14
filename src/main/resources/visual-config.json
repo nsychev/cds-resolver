@@ -60,6 +60,11 @@
   // The team being resolved.
   "currentRow": "#33275c",
 
+  // A team that has been called out as going on to the next stage — the `qualified` award. The
+  // one being announced at that moment keeps "currentRow", the same highlight it had while it
+  // was being resolved.
+  "qualifiedRow": "#0f4a2a",
+
   // The mark drawn on a cell (+, +2, -3, ?2) picks black or white by itself, so one color per
   // state is all you need here. A translucent color lifts off whatever stripe the row happens to
   // be, which is what an untouched problem wants: a solid one can match a stripe and disappear.

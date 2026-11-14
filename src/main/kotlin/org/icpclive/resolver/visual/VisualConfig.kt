@@ -56,6 +56,12 @@ data class VisualConfig(
     val rowStripes: List<String> = listOf("#090d16", "#141b2b", "#07151e", "#112530"),
     /** Background of the team currently being resolved. */
     val currentRow: String = "#33275c",
+    /**
+     * Background of a team that has been called out as going on to the next stage, which is what
+     * the `qualified` award means. The team being announced right now wears [currentRow] instead,
+     * the same as during the resolving.
+     */
+    val qualifiedRow: String = "#0f4a2a",
     val cells: CellColors = CellColors(),
     /** Accent down the left edge of a medalist in the final standings, by award id. */
     val medals: Map<String, String> =

@@ -12,6 +12,8 @@
   --line: #1c2437;
   --current: #33275c;
   --current-fg: #ffffff;
+  --qualified: #0f4a2a;
+  --qualified-fg: #ffffff;
   --solved: #1f8f4d;
   --solved-fg: #ffffff;
   --fts: #0fae7a;
@@ -152,6 +154,16 @@ body,
   gap: 0.1em;
   transition: transform var(--move-ms) ease-in-out, background-color 250ms linear;
   will-change: transform;
+}
+
+.row--announced {
+  background: var(--qualified);
+  color: var(--qualified-fg);
+}
+
+.row--announced .row__rank,
+.row--announced .row__penalty {
+  color: var(--qualified-fg);
 }
 
 .row--current {

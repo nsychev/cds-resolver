@@ -1,6 +1,6 @@
 import type { Board, Row, Step } from '../types';
 
-export type Phase = 'frozen' | 'resolving' | 'done';
+export type Phase = 'frozen' | 'resolving' | 'done' | 'announcing';
 
 export interface View {
   phase: Phase
@@ -9,14 +9,24 @@ export interface View {
   /** Rank of `order[i]`. */
   ranks: number[]
   rows: Record<string, Row>
-  /** Position of the team being resolved, or -1 before the start and after the finish. */
+  /** Position of the current team, or -1. */
   cursor: number
+  /** Qualified teams that were already announced. */
+  announced: ReadonlySet<string>
   /** The award screen to show instead of the standings. */
   award: { team: string, awards: string[] } | null
   /** The cell that is blinking, waiting for the presenter to commit to it. */
   armed: { team: string, problem: number } | null
   /** The cell the last step has just revealed. */
   revealed: { team: string, problem: number, accepted: boolean } | null
+}
+
+const NOBODY: ReadonlySet<string> = new Set();
+
+function calledOut(board: Board, order: string[], cursor: number): ReadonlySet<string> {
+  const qualified = new Set(board.contest.teams.filter(team => team.qualified).map(team => team.id));
+  const until = cursor < 0 ? order.length : cursor;
+  return new Set(order.slice(0, until).filter(id => qualified.has(id)));
 }
 
 export interface ReplayOptions {
@@ -43,6 +53,7 @@ export function replay(board: Board, steps: Step[], index: number, options: Repl
   let award: View['award'] = null;
   let armed: View['armed'] = null;
   let revealed: View['revealed'] = null;
+  let announced: View['announced'] = NOBODY;
 
   const limit = Math.min(index, steps.length);
   for (let i = 0; i < limit; i++) {
@@ -91,6 +102,12 @@ export function replay(board: Board, steps: Step[], index: number, options: Repl
           award = { team: step.team, awards: step.awards };
         }
         break;
+      case 'announce':
+        cursor = step.cursor;
+        armed = null;
+        phase = 'announcing';
+        announced = calledOut(board, order, step.cursor);
+        break;
       case 'finish':
         cursor = -1;
         armed = null;
@@ -99,5 +116,5 @@ export function replay(board: Board, steps: Step[], index: number, options: Repl
     }
   }
 
-  return { phase, order, ranks, rows, cursor, award, armed, revealed };
+  return { phase, order, ranks, rows, cursor, announced, award, armed, revealed };
 }

@@ -13,6 +13,7 @@ export interface Team {
   fullName: string
   organization: string | null
   awards: string[]
+  qualified: boolean
 }
 
 export interface Award {
@@ -66,6 +67,7 @@ export type Step
     }
     | { type: 'award', team: string, awards: string[] }
     | { type: 'cursorUp', cursor: number }
+    | { type: 'announce', cursor: number }
     | { type: 'finish' };
 
 export interface CellColors {
@@ -96,6 +98,7 @@ export interface VisualConfig {
   line: string
   rowStripes: string[]
   currentRow: string
+  qualifiedRow: string
   cells: CellColors
   medals: Record<string, string>
   awardTemplate: string | null

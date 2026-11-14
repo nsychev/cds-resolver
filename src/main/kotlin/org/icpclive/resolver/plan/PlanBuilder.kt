@@ -17,6 +17,20 @@ import org.icpclive.cds.scoreboard.getScoreboardCalculator
 import org.icpclive.cds.util.getLogger
 import kotlin.time.Duration
 
+/**
+ * The award that says a team goes on to the next stage of the competition. The id is the one
+ * ICPC Live configs have always used for it, so a contest that already declares it needs no
+ * change here.
+ *
+ * It is not a diploma: it is never printed on an award screen, and a team that won nothing else
+ * is not shown one at all. Instead every team that has it is called out from the top down once
+ * the standings are final — see [StepDto.Announce].
+ */
+const val QUALIFIED_AWARD = "qualified"
+
+/** What goes on a team's diploma: everything it won, except the award that is only announced. */
+private fun diplomaAwards(won: List<String>): List<String> = won.filter { it != QUALIFIED_AWARD }
+
 class ResolverPlan(
     /** The frozen standings every client starts from. */
     val board: PlanDto,
@@ -26,9 +40,21 @@ class ResolverPlan(
      * (`0..steps.size`). Used to fast-forward over a whole group of teams with the same result.
      */
     private val cursorSolved: IntArray,
-    private val stepIsAward: BooleanArray,
+    /**
+     * Steps a fast forward has to stop before: a diploma, and every team called out at the end of
+     * the ceremony.
+     */
+    private val stepIsStop: BooleanArray,
 ) {
     val lastIndex: Int get() = steps.size
+
+    /**
+     * The position where the standings are final and nothing has been announced yet, which is
+     * where `end` lands: jumping to the end of the resolving must not skip over the teams that go
+     * on to the next stage.
+     */
+    val finalIndex: Int =
+        steps.indexOfFirst { it is StepDto.Finish }.let { if (it < 0) steps.size else it + 1 }
 
     fun clamp(index: Int): Int = index.coerceIn(0, lastIndex)
 
@@ -69,7 +95,7 @@ class ResolverPlan(
         val startSolved = cursorSolved[from]
         var i = from + 1
         while (i < lastIndex) {
-            if (stepIsAward[i]) break
+            if (stepIsStop[i]) break
             if (cursorSolved[i] > startSolved) break
             i++
         }
@@ -82,6 +108,8 @@ class ResolverPlan(
         val startSolved = cursorSolved[from]
         var i = from - 1
         while (i > 0) {
+            // The teams that qualified are announced one at a time, backwards as well as forwards.
+            if (steps[i] is StepDto.Announce) break
             if (cursorSolved[i] < startSolved) break
             i--
         }
@@ -265,7 +293,7 @@ object PlanBuilder {
                 ranking = newRanking
                 addStep(step)
             } else {
-                val won = awardsByTeam[team].orEmpty()
+                val won = diplomaAwards(awardsByTeam[team].orEmpty())
                 if (won.isNotEmpty()) {
                     addStep(StepDto.Award(team.value, won))
                 }
@@ -275,6 +303,21 @@ object PlanBuilder {
         }
 
         addStep(StepDto.Finish)
+
+        // The teams that qualified for the next stage, called out from the top down over the
+        // final standings. The team in first place, if it is one of them, has just been resolved
+        // with the whole room watching, so the first press moves on to the one below it instead
+        // of lighting it up again.
+        val qualified =
+            finalRanking.order.indices.filter { QUALIFIED_AWARD in awardsByTeam[finalRanking.order[it]].orEmpty() }
+        if (qualified.isNotEmpty()) {
+            for (position in qualified) {
+                if (position > 0) addStep(StepDto.Announce(position))
+            }
+            // The last step of all: nobody is singled out, every team that qualified stays lit.
+            addStep(StepDto.Announce(-1))
+        }
+
         check(cursorSolvedList.size == steps.size + 1) {
             "every position must know the result of the team under the cursor"
         }
@@ -294,7 +337,8 @@ object PlanBuilder {
                                     displayName = team.displayName,
                                     fullName = team.fullName,
                                     organization = effectiveInfo.organizations[team.organizationId]?.displayName,
-                                    awards = awardsByTeam[id].orEmpty(),
+                                    awards = diplomaAwards(awardsByTeam[id].orEmpty()),
+                                    qualified = QUALIFIED_AWARD in awardsByTeam[id].orEmpty(),
                                 )
                             },
                         awards = finalRanking.awards.map { AwardDto(it.id, it.citation) },
@@ -318,13 +362,20 @@ object PlanBuilder {
                 "${steps.count { it is StepDto.Award }} awards, ${steps.size} steps in total"
         }
 
+        if (qualified.isNotEmpty()) {
+            logger.info {
+                "${qualified.size} team(s) have the `$QUALIFIED_AWARD` award and are called out " +
+                    "after the last diploma instead of being given one"
+            }
+        }
+
         return BuildResult(
             plan =
                 ResolverPlan(
                     board = board,
                     steps = steps,
                     cursorSolved = cursorSolvedList.toIntArray(),
-                    stepIsAward = BooleanArray(steps.size) { steps[it] is StepDto.Award },
+                    stepIsStop = BooleanArray(steps.size) { steps[it] is StepDto.Award || steps[it] is StepDto.Announce },
                 ),
             info = effectiveInfo,
             finalRanking = finalRanking,

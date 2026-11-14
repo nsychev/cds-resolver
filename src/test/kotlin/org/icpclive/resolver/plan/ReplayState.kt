@@ -10,10 +10,16 @@ package org.icpclive.resolver.plan
 class ReplayState(
     board: PlanDto,
 ) {
+    private val qualified: Set<String> =
+        board.contest.teams.filter { it.qualified }.map { it.id }.toSet()
     val order: MutableList<String> = board.order.toMutableList()
     val ranks: MutableList<Int> = board.ranks.toMutableList()
     val rows: MutableMap<String, RowDto> = board.rows.toMutableMap()
     var cursor: Int = -1
+        private set
+
+    /** Teams already called out as having qualified; the one under [cursor] is not. */
+    var announced: Set<String> = emptySet()
         private set
     var award: Pair<String, List<String>>? = null
         private set
@@ -46,6 +52,12 @@ class ReplayState(
             is StepDto.Finish -> {
                 cursor = -1
                 finished = true
+            }
+
+            is StepDto.Announce -> {
+                cursor = step.cursor
+                val until = if (step.cursor < 0) order.size else step.cursor
+                announced = order.take(until).filter { it in qualified }.toSet()
             }
 
             is StepDto.Reveal -> {

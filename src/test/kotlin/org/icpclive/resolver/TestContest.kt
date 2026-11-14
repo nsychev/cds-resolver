@@ -4,6 +4,7 @@ import org.icpclive.cds.api.AwardChain
 import org.icpclive.cds.api.ContestInfo
 import org.icpclive.cds.api.ContestResultType
 import org.icpclive.cds.api.ContestStatus
+import org.icpclive.cds.api.GroupInfo
 import org.icpclive.cds.api.InefficientContestInfoApi
 import org.icpclive.cds.api.PenaltyRoundingMode
 import org.icpclive.cds.api.PersonInfo
@@ -13,6 +14,7 @@ import org.icpclive.cds.api.RunInfo
 import org.icpclive.cds.api.RunResult
 import org.icpclive.cds.api.TeamInfo
 import org.icpclive.cds.api.Verdict
+import org.icpclive.cds.api.toGroupId
 import org.icpclive.cds.api.toPersonId
 import org.icpclive.cds.api.toProblemId
 import org.icpclive.cds.api.toRunId
@@ -128,6 +130,42 @@ object TestContest {
         listOf(
             AwardChain(listOf(RankBasedAward(id = "gold-medal", citation = "Gold Medal", maxRank = 1))),
         )
+
+    /**
+     * The contest with the `qualified` award on the named teams.
+     *
+     * Only the teams of one group can win it, which is how a real contest ends up with the award
+     * scattered down the standings instead of sitting on a prefix of it: when one team per
+     * organization goes on, or when the next stage is open to some of the teams only.
+     */
+    @OptIn(InefficientContestInfoApi::class)
+    fun qualifying(
+        vararg teams: String,
+        awards: List<AwardChain> = goldMedal,
+    ): ContestInfo {
+        val group = "next-stage".toGroupId()
+        val base = info(awards = awards)
+        val eligible = teams.toSet()
+        return base.copy(
+            groupList =
+                base.groupList +
+                    GroupInfo(id = group, displayName = "Next stage", isHidden = false, isOutOfContest = false),
+            teamList = base.teamList.map { if (it.id.value in eligible) it.copy(groups = it.groups + group) else it },
+            awardsSettings =
+                base.awardsSettings +
+                    AwardChain(
+                        awards =
+                            listOf(
+                                RankBasedAward(
+                                    id = "qualified",
+                                    citation = "Qualified to the next stage",
+                                    maxRank = base.teamList.size,
+                                ),
+                            ),
+                        groups = listOf(group),
+                    ),
+        )
+    }
 
     private fun run(
         id: String,

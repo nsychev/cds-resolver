@@ -227,7 +227,7 @@ class ResolverService(
                     NavAction.PREV_GROUP -> plan.prevGroup(current.index)
                     NavAction.GOTO -> plan.clamp(index ?: current.index)
                     NavAction.RESET -> 0
-                    NavAction.END -> plan.lastIndex
+                    NavAction.END -> plan.finalIndex
                 }
             if (newIndex != current.index || animate != current.animate) {
                 _state.value = current.copy(index = newIndex, animate = animate)

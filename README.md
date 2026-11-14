@@ -50,6 +50,21 @@ Awards come from the contest data. If your system does not provide them, declare
 ]
 ```
 
+#### Qualifiers
+
+If the award has ID `qualified`, it is processed separately. This award
+is not shown during the resolving process. After all results have been resolved,
+each step highlights next team having such an award from top to the bottom.
+
+```json
+[
+  {
+    "type": "addAwardChain",
+    "awards": { "id": "qualified", "citation": "Qualified to the next stage", "maxRank": 12 }
+  }
+]
+```
+
 ## Launch
 
 From a ZIP release:
@@ -138,7 +153,7 @@ You can change the appearance using query parameters as well.
 | <kbd>←</kbd>, <kbd>PgUp</kbd> | `←` | One step back. |
 | <kbd>Ctrl</kbd>+<kbd>←</kbd> | | Back to the previous group of teams. |
 | <kbd>0</kbd> | `reset` | Back to the frozen standings. |
-| <kbd>End</kbd> | | Jump to the final standings. |
+| <kbd>End</kbd> | | Jump to the final standings, before any team is announced as going on. |
 | <kbd>Esc</kbd> | | Cut the running animation short. |
 | <kbd>R</kbd> | `reload data` | Reload contest data. |
 | <kbd>H</kbd> | `hide` | Hide or show the control bar. |

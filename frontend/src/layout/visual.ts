@@ -18,6 +18,7 @@ export const DEFAULT_VISUAL: VisualConfig = {
   line: '#1c2437',
   rowStripes: ['#090d16', '#141b2b', '#07151e', '#112530'],
   currentRow: '#33275c',
+  qualifiedRow: '#0f4a2a',
   cells: {
     solved: '#1f8f4d',
     firstToSolve: '#0fae7a',
@@ -90,6 +91,8 @@ export function cssVariables(visual: VisualConfig): Record<string, string> {
     '--line': visual.line,
     '--current': visual.currentRow,
     '--current-fg': readableOn(visual.currentRow),
+    '--qualified': visual.qualifiedRow,
+    '--qualified-fg': readableOn(visual.qualifiedRow),
     '--solved': cells.solved,
     '--solved-fg': readableOn(cells.solved),
     '--fts': cells.firstToSolve,

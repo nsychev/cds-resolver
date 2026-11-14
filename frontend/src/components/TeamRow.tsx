@@ -15,6 +15,8 @@ interface Props {
   flying: boolean
   /** Column of the cell that has just been revealed, or -1. */
   revealed: number
+  /** True once this team has been called out as having qualified for the next stage. */
+  announced: boolean
   background: string
   medal: string | null
 }
@@ -23,9 +25,10 @@ interface Props {
  * The first line contains team name, the second line contains its result.
  */
 export const TeamRow = memo(function TeamRow(props: Props) {
-  const { team, row, rank, position, rowHeight, current, armed, flying, revealed, background, medal } = props;
+  const { team, row, rank, position, rowHeight, current, armed, flying, revealed, announced, background, medal } = props;
   const classes = ['row'];
   if (flying) classes.push('row--flying');
+  if (announced) classes.push('row--announced');
   if (current) classes.push('row--current');
   if (medal) classes.push(`row--${medal}`);
 
@@ -34,7 +37,7 @@ export const TeamRow = memo(function TeamRow(props: Props) {
       className={classes.join(' ')}
       style={{
         transform: `translateY(${position * rowHeight}px)`,
-        ...(current ? {} : { background }),
+        ...(current || announced ? {} : { background }),
       }}
     >
       <div className="row__name">{team.fullName || team.displayName}</div>

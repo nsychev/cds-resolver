@@ -20,6 +20,36 @@ interface Props {
   cursorRow: number
 }
 
+/** Position of the team called out last, or -1 before any of them has been. */
+function lastCalledOut(announced: ReadonlySet<string>, positions: Record<string, number>): number {
+  let last = -1;
+  for (const id of announced) last = Math.max(last, positions[id] ?? -1);
+  return last;
+}
+
+/**
+ * Which row the viewport starts at.
+ */
+function scrollTop(
+  view: View,
+  visibleRows: number,
+  maxTop: number,
+  cursorRow: number,
+  positions: Record<string, number>,
+): number {
+  const clamp = (row: number) => Math.min(Math.max(row, 0), maxTop);
+  if (view.phase === 'resolving') return clamp(view.cursor - cursorRow);
+  if (view.phase === 'announcing') {
+    // After all qualified teams were announced, stop at the last one.
+    const anchor = view.cursor >= 0 ? view.cursor : lastCalledOut(view.announced, positions);
+    if (anchor < 0) return 0;
+    const below = Math.min(cursorRow, visibleRows - 1);
+    return clamp(anchor - (visibleRows - 1 - below));
+  }
+  // The frozen standings and the standings right after the resolving are read from the top.
+  return 0;
+}
+
 export function Scoreboard(props: Props) {
   const { board, view, flyingTeam, fast, visual, minRows, fontScale, cursorRow } = props;
   const problems = board.contest.problems;
@@ -44,11 +74,9 @@ export function Scoreboard(props: Props) {
     return result;
   }, [board, visual.medals]);
 
-  // Current team is `cursorRow` rows down from the top of the screen.
   const maxTop = Math.max(0, view.order.length - metrics.visibleRows);
-  const top = view.phase === 'resolving'
-    ? Math.min(Math.max(view.cursor - cursorRow, 0), maxTop)
-    : 0;
+  const top = scrollTop(view, metrics.visibleRows, maxTop, cursorRow, positions);
+  const final = view.phase === 'done' || view.phase === 'announcing';
 
   const style = {
     '--font': `${metrics.font}px`,
@@ -67,7 +95,7 @@ export function Scoreboard(props: Props) {
     '--header-scale': visual.headerScale,
     '--name-scale': visual.teamNameScale,
     '--results-scale': visual.resultsScale,
-    '--move-ms': `${fast || view.phase === 'done' ? TIMING.fastMove : TIMING.move}ms`,
+    '--move-ms': `${fast || final ? TIMING.fastMove : TIMING.move}ms`,
   } as React.CSSProperties;
 
   // When team is climbing up, it holds the highlight.
@@ -116,8 +144,9 @@ export function Scoreboard(props: Props) {
                 armed={view.armed?.team === id ? view.armed.problem : -1}
                 flying={flying}
                 revealed={view.revealed?.team === id ? view.revealed.problem : -1}
+                announced={view.announced.has(id)}
                 background={stripe(visual.rowStripes, row.solved, position)}
-                medal={view.phase === 'done' ? medals[id] ?? null : null}
+                medal={final ? medals[id] ?? null : null}
               />
             );
           })}

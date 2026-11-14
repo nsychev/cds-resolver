@@ -18,8 +18,14 @@ data class TeamDto(
     val displayName: String,
     val fullName: String,
     val organization: String?,
-    /** Ids of awards this team gets in the final standings, in award declaration order. */
+    /** Ids of the awards shown on this team's diploma, in award declaration order. */
     val awards: List<String>,
+    /**
+     * True when the team goes on to the next stage of the competition. Such a team is called out
+     * after the last diploma instead of being given one, which is why the award that says so is
+     * not in [awards]. See `QUALIFIED_AWARD`.
+     */
+    val qualified: Boolean = false,
 )
 
 @Serializable
@@ -115,6 +121,24 @@ sealed class StepDto {
     @Serializable
     @SerialName("cursorUp")
     data class CursorUp(
+        val cursor: Int,
+    ) : StepDto()
+
+    /**
+     * Call out the next team that qualified for the next stage of the competition.
+     *
+     * These steps come after the last diploma, over the final standings, and walk *down*: the
+     * team under the cursor is the one being announced, and every team above it that has already
+     * been called out stays highlighted.
+     */
+    @Serializable
+    @SerialName("announce")
+    data class Announce(
+        /**
+         * Position of the team being announced in the final standings, or -1 on the last step of
+         * the ceremony, where nobody is singled out any more and every team that qualified is
+         * highlighted.
+         */
         val cursor: Int,
     ) : StepDto()
 
