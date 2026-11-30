@@ -111,7 +111,7 @@ export function ResolverView({ role, token, onTokenRejected }: Props) {
         nav(event.ctrlKey || event.metaKey ? 'prevGroup' : 'prev', !event.shiftKey);
       } else if (event.key === '0') {
         nav('reset', false);
-      } else if (event.key === 'End') {
+      } else if ((event.ctrlKey || event.metaKey) && (event.key === 'e' || event.key === 'E')) {
         nav('end', false);
       } else if (event.key === 'Escape') {
         skip();

@@ -153,7 +153,7 @@ You can change the appearance using query parameters as well.
 | <kbd>←</kbd>, <kbd>PgUp</kbd> | `←` | One step back. |
 | <kbd>Ctrl</kbd>+<kbd>←</kbd> | | Back to the previous group of teams. |
 | <kbd>0</kbd> | `reset` | Back to the frozen standings. |
-| <kbd>End</kbd> | | Jump to the final standings, before any team is announced as going on. |
+| <kbd>Ctrl</kbd>+<kbd>E</kbd> | | Jump to the final standings, before any team is announced as going on. |
 | <kbd>Esc</kbd> | | Cut the running animation short. |
 | <kbd>R</kbd> | `reload data` | Reload contest data. |
 | <kbd>H</kbd> | `hide` | Hide or show the control bar. |
