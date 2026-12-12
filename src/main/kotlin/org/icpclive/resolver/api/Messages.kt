@@ -79,6 +79,16 @@ sealed class ServerMessage {
         val animate: Boolean,
     ) : ServerMessage()
 
+    /**
+     * The tempo of the fast-forward animation, shared by every screen so that the hall and the
+     * host see the same thing. Sent on connect and on every change.
+     */
+    @Serializable
+    @SerialName("speed")
+    data class Speed(
+        val speed: Double,
+    ) : ServerMessage()
+
     @Serializable
     @SerialName("status")
     data class Status(
@@ -136,6 +146,13 @@ sealed class ClientMessage {
     @Serializable
     @SerialName("reload")
     data object Reload : ClientMessage()
+
+    /** Set the fast-forward tempo on every screen at once. */
+    @Serializable
+    @SerialName("speed")
+    data class SetSpeed(
+        val speed: Double,
+    ) : ClientMessage()
 }
 
 @Serializable

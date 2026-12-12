@@ -1,3 +1,4 @@
+import { SPEEDS } from '../resolver/useAnimatedIndex';
 import type { NavAction } from '../types';
 
 interface Props {
@@ -5,12 +6,14 @@ interface Props {
   /** Set when `visual-config.json` could not be read. */
   visualError: string | null
   connected: boolean
+  speed: number
   nav: (action: NavAction, animate?: boolean, index?: number) => void
   reload: () => void
+  setSpeed: (speed: number) => void
   onHide: () => void
 }
 
-export function Controls({ stale, visualError, connected, nav, reload, onHide }: Props) {
+export function Controls({ stale, visualError, connected, speed, nav, reload, setSpeed, onHide }: Props) {
   return (
     <div className="controls">
       <button type="button" onClick={() => nav('prev')} title="Left: undo last step">
@@ -33,6 +36,20 @@ export function Controls({ stale, visualError, connected, nav, reload, onHide }:
       >
         Shift&nbsp;&rarr;
       </button>
+
+      <span className="controls__speed" title="Shift+, and Shift+. : how fast Ctrl+Right resolves">
+        {SPEEDS.map(value => (
+          <button
+            key={value}
+            type="button"
+            className={value === speed ? 'controls__speed-step controls__speed-step--on' : 'controls__speed-step'}
+            onClick={() => setSpeed(value)}
+          >
+            {value}
+            &times;
+          </button>
+        ))}
+      </span>
 
       <button type="button" onClick={() => nav('reset', false)} title="0: start from the beginning">
         reset

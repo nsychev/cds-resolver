@@ -111,6 +111,11 @@ fun Route.resolverController(
                 visual.state.collect { post(ServerMessage.Visual(it)) }
             }
 
+        val pacer =
+            launch {
+                service.speed.collect { post(ServerMessage.Speed(it)) }
+            }
+
         val sender =
             launch {
                 var sentPlanVersion = -1L
@@ -160,6 +165,7 @@ fun Route.resolverController(
                 when (val message = jsonSerializer.decodeFromString<ClientMessage>(frame.readText())) {
                     is ClientMessage.Nav -> service.navigate(message.action, message.animate, message.index)
                     is ClientMessage.Reload -> service.reload()
+                    is ClientMessage.SetSpeed -> service.setSpeed(message.speed)
                 }
             }
         } catch (_: ClosedReceiveChannelException) {
@@ -172,6 +178,7 @@ fun Route.resolverController(
         } finally {
             logger.info { "The $who screen from $from went away" }
             sender.cancel()
+            pacer.cancel()
             styler.cancel()
             heartbeat.cancel()
         }

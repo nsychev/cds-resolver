@@ -150,6 +150,7 @@ You can change the appearance using query parameters as well.
 | <kbd>Shift</kbd>+<kbd>→</kbd> | `Shift →` | One step, no animation. |
 | <kbd>Ctrl</kbd>+<kbd>→</kbd> | `Ctrl →` | Fast resolve until the team solved more problems or until the next award. |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>→</kbd> | | The same, without animation. |
+| <kbd>Shift</kbd>+<kbd>,</kbd>, <kbd>Shift</kbd>+<kbd>.</kbd> | `1×` … `3×` | How fast <kbd>Ctrl</kbd>+<kbd>→</kbd> resolves: 1x, 1.5x, 2x (the default), 2.5x, 3x. |
 | <kbd>←</kbd>, <kbd>PgUp</kbd> | `←` | One step back. |
 | <kbd>Ctrl</kbd>+<kbd>←</kbd> | | Back to the previous group of teams. |
 | <kbd>0</kbd> | `reset` | Back to the frozen standings. |

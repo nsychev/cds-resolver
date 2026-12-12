@@ -127,11 +127,13 @@ export type ServerMessage
     | { type: 'plan', version: number, awardRevision: number, plan: Board }
     | { type: 'steps', version: number, from: number, steps: Step[] }
     | { type: 'position', version: number, index: number, total: number, animate: boolean }
-    | { type: 'status', state: LoadingState, message: string | null, stale: boolean, reloadEpoch: number };
+    | { type: 'status', state: LoadingState, message: string | null, stale: boolean, reloadEpoch: number }
+    | { type: 'speed', speed: number };
 
 export type NavAction
   = 'next' | 'nextReveal' | 'prev' | 'nextGroup' | 'prevGroup' | 'goto' | 'reset' | 'end';
 
 export type ClientMessage
   = | { type: 'nav', action: NavAction, animate: boolean, index?: number }
-    | { type: 'reload' };
+    | { type: 'reload' }
+    | { type: 'speed', speed: number };

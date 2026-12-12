@@ -382,6 +382,29 @@ body,
   background: #26314c;
 }
 
+/* The fast-forward tempo, one button per step of `SPEEDS`. */
+.controls__speed {
+  display: flex;
+  gap: 0.1rem;
+  padding: 0.1rem;
+  border: 1px solid #2b3550;
+  border-radius: 0.4rem;
+}
+
+.controls__speed button {
+  padding: 0.25rem 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 0.3rem;
+  background: none;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
+.controls__speed button.controls__speed-step--on {
+  background: #26314c;
+  color: var(--fg);
+}
+
 .controls__stale {
   background: #6b4a12 !important;
   border-color: var(--pending) !important;
@@ -479,29 +502,10 @@ body,
   color: #8794ad;
 }
 
-/* Shown before the app mounts, and left on screen if it never does; see index.html. */
-.boot {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0.6em;
-  height: 100vh;
-  padding: 0 8vw;
-  background: #05070d;
-  color: #ffffff;
-  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-}
-
-.boot__title {
-  font-size: 4vh;
-  font-weight: 700;
-}
-
-.boot__hint {
-  font-size: 2.2vh;
-  color: #8794ad;
-  max-width: 50em;
-}
+/*
+ * The boot screen is styled in index.html itself: this file reaches the browser with the app, and
+ * by then that screen is gone.
+ */
 
 /* Shown on every screen, host or audience, whenever the connection is down. */
 .offline-dot {

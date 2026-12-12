@@ -3,7 +3,7 @@ import { HEADER_EM, ROW_EM, useMetrics } from '../layout/useMetrics';
 import { stripe } from '../layout/visual';
 import type { Board, VisualConfig } from '../types';
 import type { View } from '../resolver/replay';
-import { TIMING } from '../resolver/useAnimatedIndex';
+import { fastTiming, TIMING } from '../resolver/useAnimatedIndex';
 import { TeamRow } from './TeamRow';
 
 interface Props {
@@ -13,6 +13,10 @@ interface Props {
   flyingTeam: string | null
   /** True while several steps are played at once, which climbs at a quicker tempo. */
   fast: boolean
+  /** The fast-forward tempo, which the climb has to match. */
+  speed: number
+  /** The standings have jumped rather than been played out; nothing animates. */
+  jumped: boolean
   visual: VisualConfig
   minRows: number
   fontScale: number
@@ -51,7 +55,7 @@ function scrollTop(
 }
 
 export function Scoreboard(props: Props) {
-  const { board, view, flyingTeam, fast, visual, minRows, fontScale, cursorRow } = props;
+  const { board, view, flyingTeam, fast, speed, jumped, visual, minRows, fontScale, cursorRow } = props;
   const problems = board.contest.problems;
   const [containerRef, metrics] = useMetrics(problems.length, minRows, fontScale);
 
@@ -95,7 +99,7 @@ export function Scoreboard(props: Props) {
     '--header-scale': visual.headerScale,
     '--name-scale': visual.teamNameScale,
     '--results-scale': visual.resultsScale,
-    '--move-ms': `${fast || final ? TIMING.fastMove : TIMING.move}ms`,
+    '--move-ms': jumped ? '0ms' : `${fast || final ? fastTiming(speed).move : TIMING.move}ms`,
   } as React.CSSProperties;
 
   // When team is climbing up, it holds the highlight.

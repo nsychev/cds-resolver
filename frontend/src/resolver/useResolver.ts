@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { socketUrl } from '../base';
 import { DEFAULT_VISUAL, mergeVisual } from '../layout/visual';
+import { DEFAULT_SPEED } from './useAnimatedIndex';
 import type { Board, ClientMessage, NavAction, ServerMessage, Status, Step, VisualState } from '../types';
 
 export interface Connection {
@@ -22,8 +23,11 @@ export interface Connection {
   planVersion: number
   /** Changes when the award template does; part of the award screen url. */
   awardRevision: number
+  /** The fast-forward tempo the host has chosen, the same on every screen. */
+  speed: number
   nav: (action: NavAction, animate?: boolean, index?: number) => void
   reload: () => void
+  setSpeed: (speed: number) => void
 }
 
 const RECONNECT_DELAY = 1000;
@@ -49,6 +53,7 @@ export function useResolver(token: string): Connection {
   const [steps, setSteps] = useState<Step[]>([]);
   const [position, setPosition] = useState({ index: 0, total: 0, animate: false, version: 0 });
   const [awardRevision, setAwardRevision] = useState(0);
+  const [speed, setSpeedState] = useState(DEFAULT_SPEED);
   // What the host had reloaded when this page came up.
   const reloadEpoch = useRef<number | null>(null);
 
@@ -142,6 +147,9 @@ export function useResolver(token: string): Connection {
             caughtUp = false;
             setPosition({ index: 0, total: message.plan.totalSteps, animate: false, version: message.version });
             break;
+          case 'speed':
+            setSpeedState(message.speed);
+            break;
           case 'steps':
             setSteps((current) => {
               if (message.from > current.length) return current;
@@ -182,6 +190,7 @@ export function useResolver(token: string): Connection {
     [send],
   );
   const reload = useCallback(() => send({ type: 'reload' }), [send]);
+  const setSpeed = useCallback((value: number) => send({ type: 'speed', speed: value }), [send]);
 
   return {
     connected,
@@ -197,7 +206,9 @@ export function useResolver(token: string): Connection {
     animate: position.animate,
     planVersion: position.version,
     awardRevision,
+    speed,
     nav,
     reload,
+    setSpeed,
   };
 }

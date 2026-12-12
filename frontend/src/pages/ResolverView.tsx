@@ -5,7 +5,7 @@ import { Scoreboard } from '../components/Scoreboard';
 import { cssVariables } from '../layout/visual';
 import { replay } from '../resolver/replay';
 import { awardUrl, upcomingTeams, useAwardPrefetch } from '../resolver/useAwardPrefetch';
-import { useAnimatedIndex } from '../resolver/useAnimatedIndex';
+import { stepSpeed, useAnimatedIndex } from '../resolver/useAnimatedIndex';
 import { useResolver } from '../resolver/useResolver';
 import type { Role } from '../types';
 
@@ -36,11 +36,12 @@ function useScreenSettings() {
 export function ResolverView({ role, token, onTokenRejected }: Props) {
   const connection = useResolver(token);
   const screen = useScreenSettings();
-  const { shown, holdMove, flyingTeam, fast, skip } = useAnimatedIndex(
+  const { shown, holdMove, flyingTeam, fast, jumped, skip } = useAnimatedIndex(
     connection.index,
     connection.animate,
     connection.steps,
     connection.planVersion,
+    connection.speed,
   );
   const [controlsVisible, setControlsVisible] = useState(!screen.noControls);
   const page = useRef<HTMLDivElement>(null);
@@ -69,7 +70,7 @@ export function ResolverView({ role, token, onTokenRejected }: Props) {
     }
   }, [role, token, connection.unauthorized, connection.greeted, connection.host, onTokenRejected]);
 
-  const { board, steps, host, nav, reload, visual } = connection;
+  const { board, steps, host, nav, reload, visual, speed, setSpeed } = connection;
   const view = useMemo(
     () => (board ? replay(board, steps, shown, { holdMove }) : null),
     [board, steps, shown, holdMove],
@@ -102,6 +103,10 @@ export function ResolverView({ role, token, onTokenRejected }: Props) {
       if (!host) return;
       const forward = event.key === 'ArrowRight' || event.key === ' ' || event.key === 'PageDown';
       const back = event.key === 'ArrowLeft' || event.key === 'PageUp';
+      // `event.code` as well as the key: on a layout where `<` and `>` are not where a US
+      // keyboard has them, Shift and the comma key still mean what the host expects.
+      const slower = event.key === '<' || (event.shiftKey && event.code === 'Comma');
+      const faster = event.key === '>' || (event.shiftKey && event.code === 'Period');
       if (forward) {
         // Shift opens the next problem outright, skipping the step that only arms it.
         if (event.ctrlKey || event.metaKey) nav('nextGroup', !event.shiftKey);
@@ -113,6 +118,8 @@ export function ResolverView({ role, token, onTokenRejected }: Props) {
         nav('reset', false);
       } else if ((event.ctrlKey || event.metaKey) && (event.key === 'e' || event.key === 'E')) {
         nav('end', false);
+      } else if (slower || faster) {
+        setSpeed(stepSpeed(speed, faster ? 1 : -1));
       } else if (event.key === 'Escape') {
         skip();
       } else if (event.key === 'r' || event.key === 'R') {
@@ -124,7 +131,7 @@ export function ResolverView({ role, token, onTokenRejected }: Props) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [host, nav, reload, skip]);
+  }, [host, nav, reload, skip, speed, setSpeed]);
 
   if (connection.status.state === 'error') {
     return <Message title="Cannot resolve this contest" detail={connection.status.message} />;
@@ -149,6 +156,8 @@ export function ResolverView({ role, token, onTokenRejected }: Props) {
           view={view}
           flyingTeam={flyingTeam}
           fast={fast}
+          speed={speed}
+          jumped={jumped}
           visual={visual.config}
           minRows={screen.rows ?? visual.config.rows}
           fontScale={screen.scale ?? visual.config.fontScale}
@@ -166,8 +175,10 @@ export function ResolverView({ role, token, onTokenRejected }: Props) {
           stale={connection.status.stale}
           visualError={visual.error}
           connected={connection.connected}
+          speed={speed}
           nav={nav}
           reload={reload}
+          setSpeed={setSpeed}
           onHide={() => setControlsVisible(false)}
         />
       )}

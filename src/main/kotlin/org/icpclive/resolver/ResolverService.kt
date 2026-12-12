@@ -90,6 +90,20 @@ class ResolverService(
         )
     val state: StateFlow<ResolverState> = _state.asStateFlow()
 
+    /**
+     * How much quicker than its slowest setting the fast-forward animation runs. Kept here, next
+     * to the position, because every screen animates on its own and they have to agree on the
+     * tempo or the hall and the host drift apart.
+     */
+    private val _speed = MutableStateFlow(DEFAULT_SPEED)
+    val speed: StateFlow<Double> = _speed.asStateFlow()
+
+    /** The steps a client offers are its own business; anything inside the range is accepted. */
+    fun setSpeed(value: Double) {
+        if (!value.isFinite()) return
+        _speed.value = value.coerceIn(MIN_SPEED, MAX_SPEED)
+    }
+
     fun teamResult(teamId: String): TeamResult? {
         val result = built ?: return null
         val id = teamId.toTeamId()
@@ -246,5 +260,9 @@ class ResolverService(
     companion object {
         private val logger by getLogger()
         private val POLL_INTERVAL = 300.milliseconds
+
+        const val DEFAULT_SPEED = 2.0
+        const val MIN_SPEED = 1.0
+        const val MAX_SPEED = 3.0
     }
 }

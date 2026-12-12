@@ -4,14 +4,54 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Resolver</title>
+    <!--
+      Inline, because this is the one screen that is shown while `index.css` is still on its way:
+      it comes with the app, and the app is what has not arrived yet.
+    -->
+    <style>
+      body {
+        margin: 0;
+        background: #05070d;
+      }
+
+      .boot {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.6em;
+        height: 100vh;
+        padding: 0 8vw;
+        background: #05070d;
+        color: #ffffff;
+        font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      }
+
+      .boot__title {
+        font-size: 4vh;
+        font-weight: 700;
+      }
+
+      /* A load that goes normally is over before this fades in, so nothing is seen at all. */
+      .boot--loading {
+        animation: boot-in 0.3s ease 0.6s both;
+      }
+
+      @keyframes boot-in {
+        from {
+          opacity: 0;
+        }
+
+        to {
+          opacity: 1;
+        }
+      }
+    </style>
   </head>
   <body>
+    <!-- Replaced by the app when it mounts. -->
     <div id="root">
-      <div class="boot">
-        <div class="boot__title">The app cannot be started</div>
-        <div class="boot__hint">
-          Check the browser console for details.
-        </div>
+      <div class="boot boot--loading">
+        <div class="boot__title">Starting the resolver&hellip;</div>
       </div>
     </div>
     <noscript>
