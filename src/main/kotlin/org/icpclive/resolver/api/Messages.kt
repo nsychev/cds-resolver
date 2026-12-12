@@ -139,6 +139,7 @@ sealed class ClientMessage {
     data class Nav(
         val action: NavAction,
         val animate: Boolean = true,
+        /** For `goto`, where to go. For `nextGroup`, where it was pressed: a stale press is ignored. */
         val index: Int? = null,
     ) : ClientMessage()
 

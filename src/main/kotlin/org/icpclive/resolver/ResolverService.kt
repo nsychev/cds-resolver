@@ -232,6 +232,9 @@ class ResolverService(
         mutex.withLock {
             val current = _state.value
             val plan = current.plan ?: return@withLock
+            // A fast forward says where it was pressed. If the standings have moved on since, the
+            // press was made on a screen that had not caught up yet, and is dropped.
+            if (action == NavAction.NEXT_GROUP && index != null && index != current.index) return@withLock
             val newIndex =
                 when (action) {
                     NavAction.NEXT -> plan.next(current.index)

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AwardScreen } from '../components/AwardScreen';
 import { Controls } from '../components/Controls';
 import { Scoreboard } from '../components/Scoreboard';
@@ -7,7 +7,7 @@ import { replay } from '../resolver/replay';
 import { awardUrl, upcomingTeams, useAwardPrefetch } from '../resolver/useAwardPrefetch';
 import { stepSpeed, useAnimatedIndex } from '../resolver/useAnimatedIndex';
 import { useResolver } from '../resolver/useResolver';
-import type { Role } from '../types';
+import type { NavAction, Role } from '../types';
 
 interface Props {
   role: Role
@@ -36,7 +36,7 @@ function useScreenSettings() {
 export function ResolverView({ role, token, onTokenRejected }: Props) {
   const connection = useResolver(token);
   const screen = useScreenSettings();
-  const { shown, holdMove, flyingTeam, fast, jumped, skip } = useAnimatedIndex(
+  const { shown, holdMove, flyingTeam, fast, jumped, settled, skip } = useAnimatedIndex(
     connection.index,
     connection.animate,
     connection.steps,
@@ -70,7 +70,22 @@ export function ResolverView({ role, token, onTokenRejected }: Props) {
     }
   }, [role, token, connection.unauthorized, connection.greeted, connection.host, onTokenRejected]);
 
-  const { board, steps, host, nav, reload, visual, speed, setSpeed } = connection;
+  const { board, steps, host, reload, visual, speed, setSpeed } = connection;
+  const { nav: send, index } = connection;
+  // A fast forward is not stacked on one that is still playing: the press is ignored. The index
+  // it was pressed at goes along, so that the server can drop a second press that set off before
+  // the first one reached this screen.
+  const nav = useCallback(
+    (action: NavAction, animate?: boolean, at?: number) => {
+      if (action === 'nextGroup') {
+        if (!settled) return;
+        send(action, animate, index);
+      } else {
+        send(action, animate, at);
+      }
+    },
+    [send, settled, index],
+  );
   const view = useMemo(
     () => (board ? replay(board, steps, shown, { holdMove }) : null),
     [board, steps, shown, holdMove],

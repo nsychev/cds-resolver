@@ -30,8 +30,12 @@ export const TIMING = {
    */
   fastTeam: 60 + 120 + 640,
 
-  /** Longer jumps are applied at once instead of being played out. */
-  maxAnimated: 140,
+  /**
+   * A tab in the background has its timers slowed down by the browser and falls behind. If it is
+   * further behind than this many steps when it is shown again, it applies the rest at once;
+   * otherwise it keeps playing from where it is.
+   */
+  hiddenLag: 20,
 };
 
 /** The tempos the host can choose between, slowest first. */
@@ -115,6 +119,9 @@ export function useAnimatedIndex(
   // running picks up the new tempo at its next step, rather than being torn down and restarted
   // with a team halfway up the screen.
   const speedRef = useRef(speed);
+  const reachableRef = useRef(0);
+  // Bumped to restart the playback, which then applies everything at once (see `skipRef`).
+  const [resync, setResync] = useState(0);
   useEffect(() => {
     speedRef.current = speed;
   }, [speed]);
@@ -137,6 +144,21 @@ export function useAnimatedIndex(
   }, [planVersion, setShown, clear]);
 
   const reachable = Math.min(target, steps.length);
+  useEffect(() => {
+    reachableRef.current = reachable;
+  }, [reachable]);
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.hidden) return;
+      if (reachableRef.current - shownRef.current > TIMING.hiddenLag) {
+        skipRef.current = true;
+        setResync(n => n + 1);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -150,8 +172,7 @@ export function useAnimatedIndex(
       const atOnce = !animate
         || !started.current
         || skipRef.current
-        || distance <= 0
-        || distance > TIMING.maxAnimated;
+        || distance <= 0;
       started.current = true;
       if (atOnce) {
         skipRef.current = false;
@@ -249,7 +270,7 @@ export function useAnimatedIndex(
     return () => {
       cancelled = true;
     };
-  }, [reachable, animate, steps, setShown, clear]);
+  }, [reachable, animate, steps, setShown, clear, resync]);
 
   const skip = useCallback(() => {
     skipRef.current = true;
